@@ -1,6 +1,6 @@
 # lena-check
 
-LENA 설치 점검 도구 (v0.1.0)
+LENA 설치 점검 도구 (v0.2.0)
 
 LENA(WAS와 웹 서버)를 설치할 Linux 서버에서 설치 전 준비 상태를 점검하고, 설치 후에는 Manager, Node Agent, WAS, 웹 서버 설정을 표로 정리해 보여주는 콘솔 도구입니다. `lena-check.jar` 하나로 실행합니다.
 
@@ -17,7 +17,7 @@ LENA(WAS와 웹 서버)를 설치할 Linux 서버에서 설치 전 준비 상태
 
 ## 요구사항
 
-- Linux (`/proc`, `ps`, `netstat`, `rpm`, `iptables`를 사용합니다)
+- Linux (`/proc`, `ps`, `netstat`을 사용합니다. `rpm`, `iptables`가 없으면 해당 점검을 건너뜁니다)
 - Java 7 이상. 외부 라이브러리가 필요 없습니다.
 - 대상: LENA 1.0, 1.1(ARGO 디렉터리 구조), 1.2
 
@@ -39,6 +39,10 @@ java -jar lena-check.jar [PRE|POST|JK|PORTTEST] [옵션]
 | `-v <버전>` | LENA 버전. `100`, `110`, `120` 중 하나 (기본 `120`) |
 | `-m <POST\|PM>` | `POST` 모드의 보고서 종류 (기본 `POST`) |
 | `-d` | 디버그 출력 |
+| `-h`, `--help` | 사용법 |
+| `-V`, `--version` | 버전 |
+
+모드 없이 옵션만 주면 `PRE`로 실행합니다. 알 수 없는 모드나 잘못된 옵션 값은 메시지를 내고 종료 코드 2로 끝납니다. 입력이 중간에 끝나면 종료 코드 1로 끝납니다.
 
 ## 설치 전 점검 (PRE)
 
@@ -59,10 +63,10 @@ java -jar lena-check.jar
 |---|---|
 | Port | 포트를 열 수 있는지. 사용 중이면 `netstat` 결과를 함께 표시 |
 | username | `/etc/passwd`에 계정이 있는지 |
-| directories | `/engn001/lena`, `/engn001/lenaw`(1.0, 1.1은 `/engn001/argo`, `/engn001/argow`, `/engn001/apache`)가 있고 비어 있는지 |
+| directories | `/engn001/lena`, `/engn001/lenaw`(1.0, 1.1은 `/engn001/argo`, `/engn001/argow`, `/engn001/apache`)가 있고, 소유자가 입력한 계정이며, 비어 있는지 |
 | /etc/hosts | OS 호스트 이름, IP, IP로 찾은 호스트 이름 |
-| iptables | `iptables -L`의 규칙 수 |
-| packages | 공통: wget, gcc, gcc-c++, make, openssl-devel, apr-util-devel. WEB: zlib-devel, flex, libtool, automake, pcre-devel, lua-devel, bison |
+| iptables | `iptables -L`의 규칙 수. 명령이 없거나 root가 아니면 `[SKIP]` |
+| packages | 공통: wget, gcc, gcc-c++, make, openssl-devel, apr-util-devel. WEB: zlib-devel, flex, libtool, automake, pcre-devel, lua-devel, bison. `rpm`이 없으면 `[SKIP]` |
 | Java | `/engn001/java/1.6.0u45_64`, `1.7.0u80_64`, `1.8.0u92_64` 중 선택한 JDK의 설치 여부와 버전 |
 
 출력 예:
@@ -90,11 +94,13 @@ java -jar lena-check.jar POST -m PM
 
 출력:
 
-- 시스템: 호스트 이름, OS, CPU 수, 메모리, 네트워크 주소
+- 시스템: 호스트 이름, OS, CPU 수, 메모리, 네트워크 주소와 인터페이스 이름
 - Manager: 시작, 종료 스크립트, 서비스 포트, 계정, UDP 포트
 - Node Agent: 시작, 종료 스크립트, 포트, 계정
 - WAS (홈의 `servers/` 아래에서 `conf/server.xml`이 있는 서버): 실행 여부, 버전과 에디션, Java 경로, jvmRoute, 힙 크기, GC 방식과 로그, HTTP와 AJP 포트, AJP 최대 스레드, 로그 디렉터리, 데이터소스(JNDI 이름, 드라이버, URL, 사용자 이름, Max Active)
 - WEB (`conf/httpd.conf`가 있는 서버): 실행 여부, 실행 계정, ServerRoot, Listen, DocumentRoot, LogLevel, JK 워커(로드밸런서, URI, 호스트, 포트, 접속 가능 여부), 가상 호스트 파일
+
+읽지 못한 값은 `-` 또는 `unknown`으로, 환경 파일에 없는 변수는 `MISSING_VALUE`로 표시합니다.
 
 `-m PM`이면 AJP 타임아웃과 인코딩, StuckThreadDetectionValve, 포트 바인딩 상태, Timeout, KeepAlive, JkLogLevel, ServerTokens, ServerSignature, TraceEnable, MPM 설정, JK 연결 풀 값이 추가됩니다.
 
@@ -127,9 +133,11 @@ java -jar lena-check.jar JK
 
 ```
 worker.<jvmRoute>.template=worker.template
-worker.<jvmRoute>.host=<eth0 주소>
+worker.<jvmRoute>.host=<서버 주소>
 worker.<jvmRoute>.port=<AJP 포트>
 ```
+
+서버 주소는 `eth0`의 주소이고, `eth0`이 없으면 루프백이 아닌 첫 주소입니다. 내려가 있는 WAS는 `# was1: not running, ...` 주석 줄로 표시합니다.
 
 ## 포트 접속 확인 (PORTTEST)
 
@@ -137,16 +145,16 @@ worker.<jvmRoute>.port=<AJP 포트>
 java -jar lena-check.jar PORTTEST was01 8009
 ```
 
-5초 안에 접속되면 `was01:8009 is reachable!`, 안 되면 이유와 함께 `is not reachable`을 출력합니다.
+5초 안에 접속되면 `was01:8009 is reachable!`, 안 되면 이유와 함께 `is not reachable`을 출력하고 종료 코드 1로 끝납니다.
 
 ## 제한 사항
 
-- Linux 전용입니다. `eth0` 인터페이스가 없으면 `POST`와 `JK`가 오류로 끝납니다.
+- Linux 전용입니다.
 - 대화형 입력만 받습니다.
-- `rpm`이 없는 배포판에서는 패키지 점검이 모두 `[OK]`로 나옵니다. iptables 명령이 없으면 규칙 수가 1로 나옵니다.
-- WAS의 JVM 옵션, 포트, jvmRoute는 실행 중인 프로세스에서 읽습니다. WAS가 내려가 있으면 해당 행이 빠지고 `JK` 출력은 `null`이 됩니다.
-- `-m PM`의 일부 항목(Timeout, KeepAlive 등)은 값이 `null`로 나옵니다.
+- WAS의 JVM 옵션, 포트, jvmRoute는 실행 중인 프로세스에서 읽습니다. WAS가 내려가 있으면 해당 행이 빠집니다.
+- 패키지 점검은 `rpm`만 지원합니다.
 - 설치 경로 기본값(`/engn001/...`)은 바꿀 수 없습니다.
+- 실제 LENA 설치본이 아니라 같은 파일 구조의 샘플로 확인했습니다.
 
 ## 변경 이력
 
