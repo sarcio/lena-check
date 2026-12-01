@@ -1,0 +1,153 @@
+# lena-check
+
+LENA 설치 점검 도구 (v0.1.0)
+
+LENA(WAS와 웹 서버)를 설치할 Linux 서버에서 설치 전 준비 상태를 점검하고, 설치 후에는 Manager, Node Agent, WAS, 웹 서버 설정을 표로 정리해 보여주는 콘솔 도구입니다. `lena-check.jar` 하나로 실행합니다.
+
+## 목차
+
+- [요구사항](#요구사항)
+- [실행](#실행)
+- [설치 전 점검 (PRE)](#설치-전-점검-pre)
+- [설치 보고서 (POST)](#설치-보고서-post)
+- [JK 워커 출력 (JK)](#jk-워커-출력-jk)
+- [포트 접속 확인 (PORTTEST)](#포트-접속-확인-porttest)
+- [제한 사항](#제한-사항)
+- [변경 이력](#변경-이력)
+
+## 요구사항
+
+- Linux (`/proc`, `ps`, `netstat`, `rpm`, `iptables`를 사용합니다)
+- Java 7 이상. 외부 라이브러리가 필요 없습니다.
+- 대상: LENA 1.0, 1.1(ARGO 디렉터리 구조), 1.2
+
+## 실행
+
+```sh
+java -jar lena-check.jar [PRE|POST|JK|PORTTEST] [옵션]
+```
+
+| 모드 | 내용 |
+|---|---|
+| `PRE` (기본) | 설치 전 점검 |
+| `POST` | 설치 보고서. `-m PM`이면 예방 점검 보고서 |
+| `JK` | `workers.properties`용 워커 줄 출력 |
+| `PORTTEST <호스트> <포트>` | 포트 접속 확인 |
+
+| 옵션 | 내용 |
+|---|---|
+| `-v <버전>` | LENA 버전. `100`, `110`, `120` 중 하나 (기본 `120`) |
+| `-m <POST\|PM>` | `POST` 모드의 보고서 종류 (기본 `POST`) |
+| `-d` | 디버그 출력 |
+
+## 설치 전 점검 (PRE)
+
+```sh
+java -jar lena-check.jar
+```
+
+순서대로 묻는 값을 입력합니다.
+
+1. 대상 호스트 종류: `1` WAS, `2` WEB, `3` WAS/WEB(같은 계정), `4` WAS/WEB(다른 계정)
+2. 서버 HTTP 포트. 여러 개를 한 줄씩 넣고 빈 줄로 끝냅니다. WAS는 AJP 포트(HTTP 포트 - 71)도 함께 확인합니다.
+3. WAS, WEB 계정 이름
+4. Java 버전: `1` 1.6, `2` 1.7(기본), `3` 1.8
+
+점검 항목:
+
+| 항목 | 확인 내용 |
+|---|---|
+| Port | 포트를 열 수 있는지. 사용 중이면 `netstat` 결과를 함께 표시 |
+| username | `/etc/passwd`에 계정이 있는지 |
+| directories | `/engn001/lena`, `/engn001/lenaw`(1.0, 1.1은 `/engn001/argo`, `/engn001/argow`, `/engn001/apache`)가 있고 비어 있는지 |
+| /etc/hosts | OS 호스트 이름, IP, IP로 찾은 호스트 이름 |
+| iptables | `iptables -L`의 규칙 수 |
+| packages | 공통: wget, gcc, gcc-c++, make, openssl-devel, apr-util-devel. WEB: zlib-devel, flex, libtool, automake, pcre-devel, lua-devel, bison |
+| Java | `/engn001/java/1.6.0u45_64`, `1.7.0u80_64`, `1.8.0u92_64` 중 선택한 JDK의 설치 여부와 버전 |
+
+출력 예:
+
+```
+    Check HTTP port 8080          ...... [OK] available
+    Check AJP port 8009           ...... [OK] available
+    LENA WAS home directory       ...... [FAIL] not founded, please mkdir [/engn001/lena] !
+```
+
+## 설치 보고서 (POST)
+
+```sh
+java -jar lena-check.jar POST
+java -jar lena-check.jar POST -m PM
+```
+
+입력:
+
+1. Credential: 실행하는 날의 날짜(`yyyyMMdd`). 틀리면 종료 코드 1로 끝납니다.
+2. LENA 엔진 디렉터리
+3. LENA 홈 디렉터리. 엔진 디렉터리와 같으면 Enter
+
+`-v`를 주지 않으면 엔진 디렉터리 경로에 들어 있는 `1.0`, `1.1`, `1.2`로 버전을 정합니다.
+
+출력:
+
+- 시스템: 호스트 이름, OS, CPU 수, 메모리, 네트워크 주소
+- Manager: 시작, 종료 스크립트, 서비스 포트, 계정, UDP 포트
+- Node Agent: 시작, 종료 스크립트, 포트, 계정
+- WAS (홈의 `servers/` 아래에서 `conf/server.xml`이 있는 서버): 실행 여부, 버전과 에디션, Java 경로, jvmRoute, 힙 크기, GC 방식과 로그, HTTP와 AJP 포트, AJP 최대 스레드, 로그 디렉터리, 데이터소스(JNDI 이름, 드라이버, URL, 사용자 이름, Max Active)
+- WEB (`conf/httpd.conf`가 있는 서버): 실행 여부, 실행 계정, ServerRoot, Listen, DocumentRoot, LogLevel, JK 워커(로드밸런서, URI, 호스트, 포트, 접속 가능 여부), 가상 호스트 파일
+
+`-m PM`이면 AJP 타임아웃과 인코딩, StuckThreadDetectionValve, 포트 바인딩 상태, Timeout, KeepAlive, JkLogLevel, ServerTokens, ServerSignature, TraceEnable, MPM 설정, JK 연결 풀 값이 추가됩니다.
+
+데이터소스의 비밀번호는 읽지 않습니다.
+
+출력 예:
+
+```
++--------------------------------+---------------------------------------------------------+
+| LENA WAS Server Name           | was1 (DOWN)                                             |
++--------------------------------+---------------------------------------------------------+
+| Server Directory               | /engn001/lena/1.2/servers/was1                          |
+| Server Type                    | Standard Version                                        |
+| Server Version                 | 1.2.0                                                   |
+| Port AJP Max Thread            | 300                                                     |
++--------------------------------+---------------------------------------------------------+
+| DataSource [1]                 | jdbc/sample                                             |
+| Driver Class                   | org.h2.Driver                                           |
+| Max Active                     | 20                                                      |
++--------------------------------+---------------------------------------------------------+
+```
+
+## JK 워커 출력 (JK)
+
+```sh
+java -jar lena-check.jar JK
+```
+
+`POST`와 같은 값을 입력하면 실행 중인 WAS마다 아래 형식으로 출력합니다. 웹 서버의 `workers.properties`에 붙여 씁니다.
+
+```
+worker.<jvmRoute>.template=worker.template
+worker.<jvmRoute>.host=<eth0 주소>
+worker.<jvmRoute>.port=<AJP 포트>
+```
+
+## 포트 접속 확인 (PORTTEST)
+
+```sh
+java -jar lena-check.jar PORTTEST was01 8009
+```
+
+5초 안에 접속되면 `was01:8009 is reachable!`, 안 되면 이유와 함께 `is not reachable`을 출력합니다.
+
+## 제한 사항
+
+- Linux 전용입니다. `eth0` 인터페이스가 없으면 `POST`와 `JK`가 오류로 끝납니다.
+- 대화형 입력만 받습니다.
+- `rpm`이 없는 배포판에서는 패키지 점검이 모두 `[OK]`로 나옵니다. iptables 명령이 없으면 규칙 수가 1로 나옵니다.
+- WAS의 JVM 옵션, 포트, jvmRoute는 실행 중인 프로세스에서 읽습니다. WAS가 내려가 있으면 해당 행이 빠지고 `JK` 출력은 `null`이 됩니다.
+- `-m PM`의 일부 항목(Timeout, KeepAlive 등)은 값이 `null`로 나옵니다.
+- 설치 경로 기본값(`/engn001/...`)은 바꿀 수 없습니다.
+
+## 변경 이력
+
+[RELEASE_NOTES.md](RELEASE_NOTES.md)에 있습니다.
