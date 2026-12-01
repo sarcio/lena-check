@@ -1,6 +1,6 @@
 # lena-check
 
-LENA 설치 점검 도구 (v0.2.0)
+LENA 설치 점검 도구 (v0.2.1)
 
 LENA(WAS와 웹 서버)를 설치할 Linux 서버에서 설치 전 준비 상태를 점검하고, 설치 후에는 Manager, Node Agent, WAS, 웹 서버 설정을 표로 정리해 보여주는 콘솔 도구입니다. `lena-check.jar` 하나로 실행합니다.
 
@@ -17,7 +17,7 @@ LENA(WAS와 웹 서버)를 설치할 Linux 서버에서 설치 전 준비 상태
 
 ## 요구사항
 
-- Linux (`/proc`, `ps`, `netstat`을 사용합니다. `rpm`, `iptables`가 없으면 해당 점검을 건너뜁니다)
+- Linux (`/proc`, `ps`, `netstat` 또는 `ss`를 사용합니다. `rpm`, `iptables`가 없으면 해당 점검을 건너뜁니다)
 - Java 7 이상. 외부 라이브러리가 필요 없습니다.
 - 대상: LENA 1.0, 1.1(ARGO 디렉터리 구조), 1.2
 
@@ -61,7 +61,7 @@ java -jar lena-check.jar
 
 | 항목 | 확인 내용 |
 |---|---|
-| Port | 포트를 열 수 있는지. 사용 중이면 `netstat` 결과를 함께 표시 |
+| Port | 포트를 열 수 있는지. 사용 중이면 `netstat`(없으면 `ss`)의 해당 줄을 함께 표시 |
 | username | `/etc/passwd`에 계정이 있는지 |
 | directories | `/engn001/lena`, `/engn001/lenaw`(1.0, 1.1은 `/engn001/argo`, `/engn001/argow`, `/engn001/apache`)가 있고, 소유자가 입력한 계정이며, 비어 있는지 |
 | /etc/hosts | OS 호스트 이름, IP, IP로 찾은 호스트 이름 |
@@ -97,14 +97,16 @@ java -jar lena-check.jar POST -m PM
 - 시스템: 호스트 이름, OS, CPU 수, 메모리, 네트워크 주소와 인터페이스 이름
 - Manager: 시작, 종료 스크립트, 서비스 포트, 계정, UDP 포트
 - Node Agent: 시작, 종료 스크립트, 포트, 계정
-- WAS (홈의 `servers/` 아래에서 `conf/server.xml`이 있는 서버): 실행 여부, 버전과 에디션, Java 경로, jvmRoute, 힙 크기, GC 방식과 로그, HTTP와 AJP 포트, AJP 최대 스레드, 로그 디렉터리, 데이터소스(JNDI 이름, 드라이버, URL, 사용자 이름, Max Active)
-- WEB (`conf/httpd.conf`가 있는 서버): 실행 여부, 실행 계정, ServerRoot, Listen, DocumentRoot, LogLevel, JK 워커(로드밸런서, URI, 호스트, 포트, 접속 가능 여부), 가상 호스트 파일
+- WAS (홈의 `servers/` 아래에서 `conf/server.xml`이 있는 서버): 실행 여부, 버전과 에디션, Java 경로, jvmRoute, 힙 크기, GC 방식과 로그, HTTP와 AJP 포트, AJP 최대 스레드, 로그 디렉터리, 데이터소스(JNDI 이름, 정의된 파일, 드라이버, URL, 사용자 이름, Max Active). `server.xml`과 `context.xml`을 모두 읽습니다
+- WEB (`conf/httpd.conf`가 있는 서버): 실행 여부, 실행 계정, ServerRoot, Listen, DocumentRoot, LogLevel, JK 워커(로드밸런서, URI, 호스트, 포트, 접속 상태 `ALIVE`, `DOWN`, `ERROR`), 가상 호스트 파일
 
 읽지 못한 값은 `-` 또는 `unknown`으로, 환경 파일에 없는 변수는 `MISSING_VALUE`로 표시합니다.
 
 `-m PM`이면 AJP 타임아웃과 인코딩, StuckThreadDetectionValve, 포트 바인딩 상태, Timeout, KeepAlive, JkLogLevel, ServerTokens, ServerSignature, TraceEnable, MPM 설정, JK 연결 풀 값이 추가됩니다.
 
-데이터소스의 비밀번호는 읽지 않습니다.
+데이터소스의 비밀번호는 읽지 않습니다. URL은 그대로 출력하므로 URL 안에 계정 정보를 적은 경우 보고서에 나옵니다.
+
+`ps` 명령이 없으면 실행 여부를 알 수 없어 모든 서버를 `DOWN`으로 표시하고 안내 줄을 출력합니다.
 
 출력 예:
 
@@ -118,6 +120,7 @@ java -jar lena-check.jar POST -m PM
 | Port AJP Max Thread            | 300                                                     |
 +--------------------------------+---------------------------------------------------------+
 | DataSource [1]                 | jdbc/sample                                             |
+| Defined In                     | server.xml                                              |
 | Driver Class                   | org.h2.Driver                                           |
 | Max Active                     | 20                                                      |
 +--------------------------------+---------------------------------------------------------+

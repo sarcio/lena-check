@@ -1,5 +1,27 @@
 # 릴리스 노트
 
+## v0.2.1 (2026-12-01)
+
+서버가 여러 대인 구성, Manager가 있는 구성, rpm 기반 이미지, `ps`가 없는 환경으로 검증 범위를 넓히면서 찾은 오류를 고친 릴리스입니다.
+
+### 수정
+
+- `POST`: 데이터소스가 `server.xml`과 `context.xml` 양쪽에 있으면 일부가 덮어써져 빠지던 문제. `context.xml`에만 있을 때 아예 출력되지 않던 문제. 10개 이상일 때 순서가 어긋나 빠지던 문제.
+- `POST`: `<Resource>`를 속성마다 줄을 바꿔 쓴 경우 데이터소스 값을 읽지 못하던 문제.
+- `POST`: AJP 커넥터의 마지막 줄에 `maxThreads`, `connectionTimeout`, `URIEncoding`, `tcpNoDelay` 중 하나가 있으면 그 뒤의 `server.xml`을 읽지 않아 StuckThreadDetectionValve 값이 빠지던 문제. 커넥터를 한 줄로 쓴 경우 첫 속성만 읽던 문제.
+- `POST`: `ps` 명령이 없는 환경에서 내려가 있는 WAS와 웹 서버를 `ALIVE`로 표시하던 문제. 명령의 오류 메시지를 결과로 읽던 것이 원인이며, 이제 표준 출력만 읽고 `ps`가 없으면 안내 줄을 출력합니다.
+- `PRE`: 사용 중인 포트의 상태를 찾을 때 `:80`이 `:8080`에도 걸리던 문제. `netstat`이 없으면 `ss`를 씁니다.
+
+### 변경
+
+- `POST`: 데이터소스마다 `Defined In` 행(`server.xml` 또는 `context.xml`)을 출력합니다.
+- `POST`: JK 워커가 하나뿐인 로드밸런서도 워커의 접속 상태(`ALIVE`, `DOWN`, `ERROR`)를 표시합니다.
+
+### 기타
+
+- 테스트를 137건으로 늘렸습니다. Linux 컨테이너의 Java 17(eclipse-temurin)과 Java 7(Zulu 1.7.0_352)에서 통과했습니다.
+- `rpm`, `netstat`, `ss`, `iptables`가 있는 환경은 amazoncorretto:8 이미지에 패키지를 설치해 수동으로 확인했습니다.
+
 ## v0.2.0 (2026-12-01)
 
 복원한 소스의 오류를 고치고 패키지 이름을 바꾼 릴리스입니다.
