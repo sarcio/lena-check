@@ -1,5 +1,20 @@
 # 릴리스 노트
 
+## v0.2.4 (2026-12-02)
+
+LENA 1.3.4.8 매뉴얼(docs.lenalab.org)의 설치 요구사항을 설치 전 점검에 넣은 릴리스입니다.
+
+### 추가
+
+- `PRE`: `[ Checking system resources ]`. CPU 2코어, 메모리 4GB, 설치 위치(`/engn001`)의 여유 공간 10GB 이상인지 확인합니다 (매뉴얼 부록 10.1).
+- `PRE`: 입력한 계정의 max user processes(nproc)와 open files(nofile)가 8192 이상인지 확인합니다 (매뉴얼 부록 10.7). 계정의 `.bash_profile`, `.profile`에 있는 `ulimit`을 먼저 보고, 없으면 `/etc/security/limits.conf`와 `limits.d/*.conf`를 봅니다.
+- `PRE -v 130`: Node Agent 포트(WAS 16800, WEB 16900)를 열 수 있는지 확인합니다.
+- `PRE -v 130`: Java 기본 선택이 1.8이고, 1.6이나 1.7을 고르면 `[FAIL]`을 출력합니다. LENA 1.3은 JDK 1.8 이상이 필요합니다.
+
+### 기타
+
+- 테스트를 182건으로 늘렸습니다. Linux 컨테이너의 Java 17(eclipse-temurin)과 Java 7(Zulu 1.7.0_352)에서 통과했습니다.
+
 ## v0.2.3 (2026-12-02)
 
 LENA 1.3 입력을 받고, 설치 전 점검에 계정 확인을 더한 릴리스입니다.

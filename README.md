@@ -1,6 +1,6 @@
 # lena-check
 
-LENA 설치 점검 도구 (v0.2.3)
+LENA 설치 점검 도구 (v0.2.4)
 
 LENA(WAS와 웹 서버)를 설치할 Linux 서버에서 설치 전 준비 상태를 점검하고, 설치 후에는 Manager, Node Agent, WAS, 웹 서버 설정을 표로 정리해 보여주는 콘솔 도구입니다. `lena-check.jar` 하나로 실행합니다.
 
@@ -55,7 +55,7 @@ java -jar lena-check.jar
 1. 대상 호스트 종류: `1` WAS, `2` WEB, `3` WAS/WEB(같은 계정), `4` WAS/WEB(다른 계정)
 2. 서버 HTTP 포트. 여러 개를 한 줄씩 넣고 빈 줄로 끝냅니다. WAS는 AJP 포트(HTTP 포트 - 71)도 함께 확인하므로 HTTP 포트는 72 이상이어야 합니다.
 3. WAS, WEB 계정 이름
-4. Java 버전: `1` 1.6, `2` 1.7(기본), `3` 1.8
+4. Java 버전: `1` 1.6, `2` 1.7(기본), `3` 1.8. `-v 130`이면 1.8이 기본이고, 1.6이나 1.7을 고르면 `[FAIL]`
 
 점검 항목:
 
@@ -64,6 +64,9 @@ java -jar lena-check.jar
 | Port | 포트를 열 수 있는지. 사용 중이면 `netstat`(없으면 `ss`)의 해당 줄을 함께 표시 |
 | username | `/etc/passwd`에 계정이 있는지. `root`를 넣으면 전용 계정을 쓰라고 `[FAIL]` |
 | directories | `/engn001/lena`, `/engn001/lenaw`(1.0, 1.1은 `/engn001/argo`, `/engn001/argow`, `/engn001/apache`)가 있고, 소유자가 입력한 계정이며, 비어 있는지 |
+| system resources | CPU 2코어, 메모리 4GB, `/engn001`(없으면 가장 가까운 상위 디렉터리)의 여유 공간 10GB 이상인지 |
+| max user processes, open files | 입력한 계정의 nproc, nofile이 8192 이상인지. 계정의 `.bash_profile`이나 `.profile`에 있는 `ulimit -u`, `ulimit -n`을 먼저 보고, 없으면 `/etc/security/limits.conf`와 `limits.d/*.conf`의 soft 값(계정 항목이 `*`보다 우선)을 봅니다 |
+| Node Agent port | `-v 130`일 때만. WAS 16800, WEB 16900을 열 수 있는지 |
 | /etc/hosts | OS 호스트 이름, IP, IP로 찾은 호스트 이름 |
 | iptables | `iptables -L`의 규칙 수. 명령이 없거나 root가 아니면 `[SKIP]` |
 | packages | 공통: wget, gcc, gcc-c++, make, openssl-devel, apr-util-devel. WEB: zlib-devel, flex, libtool, automake, pcre-devel, lua-devel, bison. `rpm`이 없으면 `[SKIP]` |
@@ -162,7 +165,7 @@ java -jar lena-check.jar PORTTEST was01 8009
 - 패키지 점검은 `rpm`만 지원합니다.
 - 설치 경로 기본값(`/engn001/...`)은 바꿀 수 없습니다.
 - 실제 LENA 설치본이 아니라 같은 파일 구조의 샘플로 확인했습니다.
-- LENA 1.3은 1.2와 같은 규칙으로 읽습니다. 1.3에서 바뀐 웹 서버 설정 파일 구성과 데이터소스 팩토리 이름은 반영하지 않아, 해당 값이 `-`로 나오거나 데이터소스가 0개로 나올 수 있습니다.
+- LENA 1.3은 1.2와 같은 규칙으로 읽습니다. 1.3 매뉴얼에서 웹 서버 연동은 1.2와 같은 JK(mod_jk) 방식이고 가상 호스트도 `conf/extra/vhost/{ID}.conf`입니다. 다만 JK 설정 파일 이름과 데이터소스 팩토리 이름은 매뉴얼에 없어 1.2와 같다고 가정했으므로, 다르면 해당 값이 `-`로 나오거나 데이터소스가 0개로 나올 수 있습니다. 웹 연동을 mod_proxy로 한 서버와 Nginx 엔진(EN-N)은 읽지 않습니다.
 
 ## 변경 이력
 
