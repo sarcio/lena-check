@@ -1,6 +1,6 @@
 # lena-check
 
-LENA 설치 점검 도구 (v0.2.2)
+LENA 설치 점검 도구 (v0.2.3)
 
 LENA(WAS와 웹 서버)를 설치할 Linux 서버에서 설치 전 준비 상태를 점검하고, 설치 후에는 Manager, Node Agent, WAS, 웹 서버 설정을 표로 정리해 보여주는 콘솔 도구입니다. `lena-check.jar` 하나로 실행합니다.
 
@@ -19,7 +19,7 @@ LENA(WAS와 웹 서버)를 설치할 Linux 서버에서 설치 전 준비 상태
 
 - Linux (`/proc`, `ps`, `netstat` 또는 `ss`를 사용합니다. `rpm`, `iptables`가 없으면 해당 점검을 건너뜁니다)
 - Java 7 이상. 외부 라이브러리가 필요 없습니다.
-- 대상: LENA 1.0, 1.1(ARGO 디렉터리 구조), 1.2
+- 대상: LENA 1.0, 1.1(ARGO 디렉터리 구조), 1.2. LENA 1.3은 1.2와 같은 규칙으로 읽으며, 실제 1.3 설치본으로는 확인하지 못했습니다
 
 ## 실행
 
@@ -36,7 +36,7 @@ java -jar lena-check.jar [PRE|POST|JK|PORTTEST] [옵션]
 
 | 옵션 | 내용 |
 |---|---|
-| `-v <버전>` | LENA 버전. `100`, `110`, `120` 중 하나 (기본 `120`) |
+| `-v <버전>` | LENA 버전. `100`, `110`, `120`, `130` 중 하나 (기본 `120`) |
 | `-m <POST\|PM>` | `POST` 모드의 보고서 종류 (기본 `POST`) |
 | `-d` | 디버그 출력 |
 | `-h`, `--help` | 사용법 |
@@ -62,7 +62,7 @@ java -jar lena-check.jar
 | 항목 | 확인 내용 |
 |---|---|
 | Port | 포트를 열 수 있는지. 사용 중이면 `netstat`(없으면 `ss`)의 해당 줄을 함께 표시 |
-| username | `/etc/passwd`에 계정이 있는지 |
+| username | `/etc/passwd`에 계정이 있는지. `root`를 넣으면 전용 계정을 쓰라고 `[FAIL]` |
 | directories | `/engn001/lena`, `/engn001/lenaw`(1.0, 1.1은 `/engn001/argo`, `/engn001/argow`, `/engn001/apache`)가 있고, 소유자가 입력한 계정이며, 비어 있는지 |
 | /etc/hosts | OS 호스트 이름, IP, IP로 찾은 호스트 이름 |
 | iptables | `iptables -L`의 규칙 수. 명령이 없거나 root가 아니면 `[SKIP]` |
@@ -90,7 +90,7 @@ java -jar lena-check.jar POST -m PM
 2. LENA 엔진 디렉터리
 3. LENA 홈 디렉터리. 엔진 디렉터리와 같으면 Enter
 
-`-v`를 주지 않으면 엔진 디렉터리 경로에 들어 있는 `1.0`, `1.1`, `1.2`로 버전을 정합니다.
+`-v`를 주지 않으면 엔진 디렉터리 경로에 들어 있는 `1.0`, `1.1`, `1.2`, `1.3`으로 버전을 정합니다. 1.3은 Manager의 `manager.conf`를 `conf/`에서 찾고, 없으면 `repository/conf/`에서 찾습니다.
 
 출력:
 
@@ -162,6 +162,7 @@ java -jar lena-check.jar PORTTEST was01 8009
 - 패키지 점검은 `rpm`만 지원합니다.
 - 설치 경로 기본값(`/engn001/...`)은 바꿀 수 없습니다.
 - 실제 LENA 설치본이 아니라 같은 파일 구조의 샘플로 확인했습니다.
+- LENA 1.3은 1.2와 같은 규칙으로 읽습니다. 1.3에서 바뀐 웹 서버 설정 파일 구성과 데이터소스 팩토리 이름은 반영하지 않아, 해당 값이 `-`로 나오거나 데이터소스가 0개로 나올 수 있습니다.
 
 ## 변경 이력
 
