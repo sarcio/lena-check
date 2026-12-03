@@ -1,6 +1,6 @@
 # lena-check
 
-LENA 설치 점검 도구 (v0.2.6)
+LENA 설치 점검 도구 (v0.2.7)
 
 LENA(WAS와 웹 서버)를 설치할 Linux 서버에서 설치 전 준비 상태를 점검하고, 설치 후에는 Manager, Node Agent, WAS, 웹 서버 설정을 표로 정리해 보여주는 콘솔 도구입니다. `lena-check.jar` 하나로 실행합니다.
 
@@ -19,7 +19,7 @@ LENA(WAS와 웹 서버)를 설치할 Linux 서버에서 설치 전 준비 상태
 
 - Linux (`/proc`, `ps`, `netstat` 또는 `ss`를 사용합니다. `rpm`, `iptables`가 없으면 해당 점검을 건너뜁니다)
 - Java 7 이상. 외부 라이브러리가 필요 없습니다.
-- 대상: LENA 1.0, 1.1(ARGO 디렉터리 구조), 1.2. LENA 1.3은 1.2와 같은 규칙으로 읽으며, 실제 1.3 설치본으로는 확인하지 못했습니다
+- 대상: LENA 1.0, 1.1(ARGO 디렉터리 구조), 1.2. LENA 1.3은 1.2와 같은 규칙으로 읽으며, 1.3.4.8 실서버의 디렉터리 구성과 포트 규칙에 맞췄습니다
 
 ## 실행
 
@@ -53,7 +53,7 @@ java -jar lena-check.jar
 순서대로 묻는 값을 입력합니다.
 
 1. 대상 호스트 종류: `1` WAS, `2` WEB, `3` WAS/WEB(같은 계정), `4` WAS/WEB(다른 계정)
-2. 서버 HTTP 포트. 여러 개를 한 줄씩 넣고 빈 줄로 끝냅니다. WAS는 AJP 포트(HTTP 포트 - 71)도 함께 확인하므로 HTTP 포트는 72 이상이어야 합니다.
+2. 서버 HTTP 포트. 여러 개를 한 줄씩 넣고 빈 줄로 끝냅니다. WAS는 AJP 포트(HTTP 포트 - 71)도 함께 확인하므로 HTTP 포트는 72 이상이어야 합니다. `-v 130`이면 웹 서버 HTTP 포트마다 HTTPS(+ 363), Staging HTTP(+ 10000), Staging SSL(+ 10363), vela(+ 22) 포트도 확인합니다.
 3. WAS, WEB 계정 이름
 4. Java 버전: `1` 1.6, `2` 1.7(기본), `3` 1.8. `-v 130`이면 1.8이 기본이고, 1.6이나 1.7을 고르면 `[FAIL]`
 
@@ -93,7 +93,7 @@ java -jar lena-check.jar POST -m PM
 2. LENA 엔진 디렉터리
 3. LENA 홈 디렉터리. 엔진 디렉터리와 같으면 Enter
 
-`-v`를 주지 않으면 엔진 디렉터리 경로에 들어 있는 `1.0`, `1.1`, `1.2`, `1.3`으로 버전을 정합니다. 1.3은 Manager의 `manager.conf`를 `conf/`에서 찾고, 없으면 `repository/conf/`에서 찾습니다.
+`-v`를 주지 않으면 엔진 디렉터리 경로에 들어 있는 `1.0`, `1.1`, `1.2`, `1.3`으로 버전을 정합니다. 이런 표기가 없으면 `lena_1348`(1.3.4.8)처럼 이름의 숫자에서 읽고, 그래도 없으면 1.2로 처리합니다. 1.3은 Manager의 `manager.conf`를 `conf/`에서 찾고, 없으면 `repository/conf/`에서 찾습니다.
 
 출력:
 
@@ -167,7 +167,7 @@ java -jar lena-check.jar PORTTEST was01 8009
 - 패키지 점검은 `rpm`만 지원합니다.
 - 설치 경로 기본값(`/engn001/...`)은 바꿀 수 없습니다.
 - 실제 LENA 설치본이 아니라 같은 파일 구조의 샘플로 확인했습니다.
-- LENA 1.3은 1.2와 같은 규칙으로 읽습니다. 1.3 매뉴얼에서 웹 서버 연동은 1.2와 같은 JK(mod_jk) 방식이고 가상 호스트도 `conf/extra/vhost/{ID}.conf`입니다. JK 설정 파일은 `httpd.conf`에 적힌 경로를 따라 읽고, 데이터소스는 팩토리 이름과 상관없이 셉니다. 실제 1.3 설치본으로는 확인하지 못했습니다. Nginx 엔진(EN-N)은 읽지 않습니다.
+- LENA 1.3은 1.2와 같은 규칙으로 읽습니다. 1.3 매뉴얼에서 웹 서버 연동은 1.2와 같은 JK(mod_jk) 방식이고 가상 호스트도 `conf/extra/vhost/{ID}.conf`입니다. JK 설정 파일은 `httpd.conf`에 적힌 경로를 따라 읽고, 데이터소스는 팩토리 이름과 상관없이 셉니다. 1.3.4.8 실서버의 디렉터리 구성(`lena_1348`, `conf/extra/workers.properties`, `conf/extra/uriworkermap/`, `conf/extra/vhost/vhost_default.conf`)과 `env.sh`의 포트 규칙은 맞춰 봤지만, 설정 파일 내용으로는 아직 확인하지 못했습니다. 특히 mod_proxy 설정은 실서버에서 `conf/extra/proxy/*.properties` 파일을 쓰는데, 이 파일이 Apache 지시자 형식이 아니면 읽지 못합니다. Nginx 엔진(EN-N)은 읽지 않습니다.
 
 ## 변경 이력
 
