@@ -1,6 +1,6 @@
 # lena-check
 
-LENA 설치 점검 도구 (v0.2.7)
+LENA 설치 점검 도구 (v0.2.8)
 
 LENA(WAS와 웹 서버)를 설치할 Linux 서버에서 설치 전 준비 상태를 점검하고, 설치 후에는 Manager, Node Agent, WAS, 웹 서버 설정을 표로 정리해 보여주는 콘솔 도구입니다. `lena-check.jar` 하나로 실행합니다.
 
@@ -53,7 +53,7 @@ java -jar lena-check.jar
 순서대로 묻는 값을 입력합니다.
 
 1. 대상 호스트 종류: `1` WAS, `2` WEB, `3` WAS/WEB(같은 계정), `4` WAS/WEB(다른 계정)
-2. 서버 HTTP 포트. 여러 개를 한 줄씩 넣고 빈 줄로 끝냅니다. WAS는 AJP 포트(HTTP 포트 - 71)도 함께 확인하므로 HTTP 포트는 72 이상이어야 합니다. `-v 130`이면 웹 서버 HTTP 포트마다 HTTPS(+ 363), Staging HTTP(+ 10000), Staging SSL(+ 10363), vela(+ 22) 포트도 확인합니다.
+2. 서버 HTTP 포트. 여러 개를 한 줄씩 넣고 빈 줄로 끝냅니다. WAS는 AJP 포트(HTTP 포트 - 71)도 함께 확인하므로 HTTP 포트는 72 이상이어야 합니다. `-v 130`이면 웹 서버 HTTP 포트마다 HTTPS(+ 363), Staging HTTP(+ 10000), Staging SSL(+ 10363), vela(+ 22) 포트도 확인합니다. 계산한 포트가 65535를 넘으면 그 포트를 `[FAIL]`로 표시합니다.
 3. WAS, WEB 계정 이름
 4. Java 버전: `1` 1.6, `2` 1.7(기본), `3` 1.8. `-v 130`이면 1.8이 기본이고, 1.6이나 1.7을 고르면 `[FAIL]`
 
@@ -70,7 +70,7 @@ java -jar lena-check.jar
 | /etc/hosts | OS 호스트 이름, IP, IP로 찾은 호스트 이름 |
 | iptables | `iptables -L`의 규칙 수. 명령이 없거나 root가 아니면 `[SKIP]` |
 | packages | 공통: wget, gcc, gcc-c++, make, openssl-devel, apr-util-devel. WEB: zlib-devel, flex, libtool, automake, pcre-devel, lua-devel, bison. `rpm`이 없으면 `[SKIP]` |
-| Java | `/engn001/java/1.6.0u45_64`, `1.7.0u80_64`, `1.8.0u92_64` 중 선택한 JDK의 설치 여부와 버전 |
+| Java | `/engn001/java/1.6.0u45_64`, `1.7.0u80_64`, `1.8.0u92_64` 중 선택한 JDK의 `bin/java -fullversion`을 실행해 확인. `bin/java`가 없거나, 실행이 실패하거나, 선택한 버전보다 낮으면(1.8 디렉터리에 1.7 등) `[FAIL]`. `-v 130`이면 1.8 미만도 `[FAIL]` |
 
 출력 예:
 
@@ -89,11 +89,11 @@ java -jar lena-check.jar POST -m PM
 
 입력:
 
-1. Credential: 실행하는 날의 날짜(`yyyyMMdd`). 틀리면 종료 코드 1로 끝납니다.
+1. Credential: 실행하는 날의 날짜(`yyyyMMdd`). 틀리면 종료 코드 1로 끝납니다. 입력한 홈 디렉터리가 없으면 표준 오류에 이유를 쓰고 종료 코드 1로 끝납니다.
 2. LENA 엔진 디렉터리
 3. LENA 홈 디렉터리. 엔진 디렉터리와 같으면 Enter
 
-`-v`를 주지 않으면 엔진 디렉터리 경로에 들어 있는 `1.0`, `1.1`, `1.2`, `1.3`으로 버전을 정합니다. 이런 표기가 없으면 `lena_1348`(1.3.4.8)처럼 이름의 숫자에서 읽고, 그래도 없으면 1.2로 처리합니다. 1.3은 Manager의 `manager.conf`를 `conf/`에서 찾고, 없으면 `repository/conf/`에서 찾습니다.
+`-v`를 주지 않으면 엔진 디렉터리 경로에 들어 있는 `1.0`, `1.1`, `1.2`, `1.3`으로 버전을 정합니다. 이런 표기가 없으면 `lena_1348`(1.3.4.8)처럼 이름의 숫자에서 읽고, 그래도 없으면 1.2로 처리합니다. 경로의 마지막 부분부터 보므로 `backup-1.1/lena_1348`은 1.3입니다. 1.3은 Manager의 `manager.conf`를 `conf/`에서 찾고, 없으면 `repository/conf/`에서 찾습니다.
 
 출력:
 
