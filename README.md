@@ -1,6 +1,6 @@
 # lena-check
 
-LENA 설치 점검 도구 (v0.2.5)
+LENA 설치 점검 도구 (v0.2.6)
 
 LENA(WAS와 웹 서버)를 설치할 Linux 서버에서 설치 전 준비 상태를 점검하고, 설치 후에는 Manager, Node Agent, WAS, 웹 서버 설정을 표로 정리해 보여주는 콘솔 도구입니다. `lena-check.jar` 하나로 실행합니다.
 
@@ -101,11 +101,13 @@ java -jar lena-check.jar POST -m PM
 - Manager: 시작, 종료 스크립트, 서비스 포트, 계정, UDP 포트
 - Node Agent: 시작, 종료 스크립트, 포트, 계정
 - WAS (홈의 `servers/` 아래에서 `conf/server.xml`이 있는 서버. `env.sh`가 있는 서버를 먼저, 없는 서버를 그 뒤에 출력): 실행 여부, 버전과 에디션, Java 경로, jvmRoute, 힙 크기, GC 방식과 로그, HTTP와 AJP 포트, AJP 최대 스레드, 로그 디렉터리, 데이터소스(JNDI 이름, 정의된 파일, 드라이버, 팩토리, URL, 사용자 이름, Max Active). `server.xml`과 `context.xml`을 모두 읽고, `type`이 `DataSource`로 끝나는 `<Resource>`(또는 ARGO 풀 팩토리)를 데이터소스로 셉니다. Max Active는 `maxActive`가 없으면 `maxTotal`(Tomcat 8 이상)을 씁니다
-- WEB (`conf/httpd.conf`가 있는 서버): 실행 여부, 실행 계정, ServerRoot, Listen, DocumentRoot, LogLevel, JK 워커(로드밸런서, URI, 호스트, 포트, 접속 상태 `ALIVE`, `DOWN`, `ERROR`), 가상 호스트 파일. `httpd.conf`와 거기서 `Include`, `IncludeOptional`한 파일을 따라가 `JkWorkersFile`, `JkMountFile`, `JkMount`, `JkLogLevel`을 읽습니다. 지시어가 없으면 `conf/extra/workers.properties`, `conf/extra/uriworkermap_<서버>.properties`, `conf/extra/httpd-jk.conf`를 읽습니다
+- WEB (`conf/httpd.conf`가 있는 서버): 실행 여부, 실행 계정, ServerRoot, Listen, DocumentRoot, LogLevel, JK 워커(로드밸런서, URI, 호스트, 포트, 접속 상태 `ALIVE`, `DOWN`, `ERROR`), 가상 호스트 파일. `httpd.conf`와 거기서 `Include`, `IncludeOptional`한 파일을 따라가 `JkWorkersFile`, `JkMountFile`, `JkMount`, `JkLogLevel`을 읽습니다. 지시어가 없으면 `conf/extra/workers.properties`, `conf/extra/uriworkermap_<서버>.properties`, `conf/extra/httpd-jk.conf`를 읽습니다. mod_proxy 연동(`WAS Plugin - Proxy`)은 같은 파일들에서 `<Proxy balancer://...>`, `BalancerMember`, `ProxySet`, `ProxyPass`, `ProxyPassMatch`(`<Location>` 안 포함)를 읽어 로드밸런서, URI, 멤버와 접속 상태, `ttl`, `route`를 보여 줍니다
 
 읽지 못한 값은 `-` 또는 `unknown`으로, 환경 파일에 없는 변수는 `MISSING_VALUE`로 표시합니다.
 
-`-m PM`이면 AJP 타임아웃과 인코딩, StuckThreadDetectionValve, 포트 바인딩 상태, Timeout, KeepAlive, JkLogLevel, ServerTokens, ServerSignature, TraceEnable, MPM 설정, JK 연결 풀 값이 추가됩니다.
+`-m PM`이면 `ttl`이 없는 mod_proxy 멤버 수(`Proxy - Members Without ttl`), AJP 타임아웃과 인코딩, StuckThreadDetectionValve, 포트 바인딩 상태, Timeout, KeepAlive, JkLogLevel, ServerTokens, ServerSignature, TraceEnable, MPM 설정, JK 연결 풀 값이 추가됩니다.
+
+`ttl`이 없는 멤버는 WAS와의 연결을 제한 없이 재사용합니다. 중간의 방화벽이나 L4가 유휴 연결을 먼저 끊으면 간헐적인 502 오류로 나타나므로, 그 유휴 시간보다 짧은 `ttl`을 권장합니다.
 
 데이터소스의 비밀번호는 읽지 않습니다. URL은 그대로 출력하므로 URL 안에 계정 정보를 적은 경우 보고서에 나옵니다.
 
@@ -165,7 +167,7 @@ java -jar lena-check.jar PORTTEST was01 8009
 - 패키지 점검은 `rpm`만 지원합니다.
 - 설치 경로 기본값(`/engn001/...`)은 바꿀 수 없습니다.
 - 실제 LENA 설치본이 아니라 같은 파일 구조의 샘플로 확인했습니다.
-- LENA 1.3은 1.2와 같은 규칙으로 읽습니다. 1.3 매뉴얼에서 웹 서버 연동은 1.2와 같은 JK(mod_jk) 방식이고 가상 호스트도 `conf/extra/vhost/{ID}.conf`입니다. JK 설정 파일은 `httpd.conf`에 적힌 경로를 따라 읽고, 데이터소스는 팩토리 이름과 상관없이 셉니다. 실제 1.3 설치본으로는 확인하지 못했습니다. 웹 연동을 mod_proxy로 한 서버와 Nginx 엔진(EN-N)은 읽지 않습니다.
+- LENA 1.3은 1.2와 같은 규칙으로 읽습니다. 1.3 매뉴얼에서 웹 서버 연동은 1.2와 같은 JK(mod_jk) 방식이고 가상 호스트도 `conf/extra/vhost/{ID}.conf`입니다. JK 설정 파일은 `httpd.conf`에 적힌 경로를 따라 읽고, 데이터소스는 팩토리 이름과 상관없이 셉니다. 실제 1.3 설치본으로는 확인하지 못했습니다. Nginx 엔진(EN-N)은 읽지 않습니다.
 
 ## 변경 이력
 

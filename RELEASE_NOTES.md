@@ -1,5 +1,23 @@
 # 릴리스 노트
 
+## v0.2.6 (2026-12-03)
+
+mod_proxy로 WAS와 연동한 웹 서버를 읽는 릴리스입니다. LENA 1.3 매뉴얼의 Connector 설정에는 JK와 함께 Proxy(mod_proxy) 방식이 있습니다.
+
+### 추가
+
+- `POST`: `WAS Plugin - Proxy`. `httpd.conf`와 거기서 `Include`한 파일에서 `<Proxy balancer://...>`, `BalancerMember`, `ProxySet`, `ProxyPass`, `ProxyPassMatch`를 읽어 로드밸런서마다 URI, 설정, 멤버와 접속 상태(`ALIVE`, `DOWN`, `ERROR`), `ttl`, `route`를 출력합니다. `<Location>` 안의 `ProxyPass`, 균형기 이름을 붙인 `BalancerMember`, `ProxySet`도 읽고, `ProxyPass <경로> !` 제외 규칙은 건너뜁니다. 로드밸런서 없이 WAS 주소로 바로 보내는 `ProxyPass`도 출력합니다.
+- `POST -m PM`: `Proxy - Members Without ttl`. `ttl`이 없으면 연결을 제한 없이 재사용해, 방화벽이나 L4가 유휴 연결을 끊을 때 간헐적인 502 오류가 납니다.
+
+### 수정
+
+- `POST`: `conf/extra/vhost`가 없는 웹 서버에 앞 서버의 가상 호스트 목록이 나오던 문제.
+
+### 기타
+
+- `tests/data/lena13-home`에 mod_proxy 연동 웹 서버(`webp`)를 추가했습니다.
+- 테스트를 216건으로 늘렸습니다. Linux 컨테이너의 Java 17(eclipse-temurin)과 Java 7(Zulu 1.7.0_352)에서 통과했습니다.
+
 ## v0.2.5 (2026-12-03)
 
 파일 이름과 팩토리 이름을 가정하지 않고 설정에서 읽게 한 릴리스입니다. LENA 1.3 매뉴얼에 이 이름들이 없어서, 이름이 달라도 동작하도록 바꿨습니다.
