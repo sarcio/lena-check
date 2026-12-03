@@ -1,5 +1,22 @@
 # 릴리스 노트
 
+## v0.2.5 (2026-12-03)
+
+파일 이름과 팩토리 이름을 가정하지 않고 설정에서 읽게 한 릴리스입니다. LENA 1.3 매뉴얼에 이 이름들이 없어서, 이름이 달라도 동작하도록 바꿨습니다.
+
+### 변경
+
+- `POST`: 웹 서버의 `httpd.conf`와 거기서 `Include`, `IncludeOptional`한 파일(와일드카드 포함)을 따라가 `JkWorkersFile`, `JkMountFile`, `JkMount`, `JkLogLevel`을 읽습니다. 경로의 `${INSTALL_PATH}` 같은 변수는 `env.sh` 값으로 바꾸고, 상대 경로는 서버 디렉터리 기준으로 찾습니다. 지시어가 없으면 이전처럼 `conf/extra/workers.properties`, `uriworkermap_<서버>.properties`, `httpd-jk.conf`를 읽습니다.
+- `POST -m PM`: 읽은 워커 파일을 `JK - Workers File` 행에 출력합니다.
+- `POST`: 데이터소스를 팩토리 이름이 아니라 `type`(`javax.sql.DataSource`, `javax.sql.XADataSource`)으로 셉니다. ARGO 풀 팩토리도 그대로 셉니다. 데이터소스마다 `Factory` 행을 출력합니다.
+- `POST`: `maxActive`가 없으면 `maxTotal`(Tomcat 8 이상의 DBCP 2)을 Max Active로 출력합니다.
+- `POST`: URI 매핑 파일의 빈 줄과 `#` 주석을 건너뜁니다.
+
+### 기타
+
+- 파일 이름과 팩토리가 다른 1.3 형태의 샘플(`tests/data/lena13-home`)을 추가했습니다. v0.2.4는 이 샘플에서 데이터소스 0개, JK 워커 없음으로 나옵니다.
+- 테스트를 199건으로 늘렸습니다. Linux 컨테이너의 Java 17(eclipse-temurin)과 Java 7(Zulu 1.7.0_352)에서 통과했습니다.
+
 ## v0.2.4 (2026-12-02)
 
 LENA 1.3.4.8 매뉴얼(docs.lenalab.org)의 설치 요구사항을 설치 전 점검에 넣은 릴리스입니다.
